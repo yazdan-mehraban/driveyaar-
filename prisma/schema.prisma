@@ -1,0 +1,241 @@
+// DriveYaar — data model foundation (Phases 2–5)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  INSTRUCTOR
+  ADMIN
+}
+
+enum LicenseStatus {
+  NONE
+  LEARNER_PERMIT
+  FULL_LICENSE
+  INTERNATIONAL
+}
+
+enum VerificationStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  PAYMENT_PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  NOT_REQUIRED
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  phone        String    @unique
+  email        String?   @unique
+  passwordHash String?
+  role         UserRole  @default(CUSTOMER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  customerProfile   CustomerProfile?
+  instructorProfile InstructorProfile?
+  bookingsAsCustomer Booking[] @relation("CustomerBookings")
+  reviewsWritten     Review[]
+  auditLogs          AuditLog[] @relation("ActorAuditLogs")
+}
+
+model CustomerProfile {
+  id             String        @id @default(cuid())
+  userId         String        @unique
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName       String
+  licenseStatus  LicenseStatus @default(NONE)
+  defaultAreaId  String?
+  defaultArea    ServiceArea?  @relation(fields: [defaultAreaId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model InstructorProfile {
+  id                 String             @id @default(cuid())
+  userId             String             @unique
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName           String
+  bio                String?
+  yearsExperience    Int                  @default(0)
+  sessionPriceRial   Int
+  verificationStatus VerificationStatus   @default(DRAFT)
+  verifiedAt         DateTime?
+  vehicleMake        String?
+  vehicleModel       String?
+  vehicleYear        Int?
+  transmission       String?
+  hasDualControls    Boolean              @default(false)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  serviceAreas   InstructorServiceArea[]
+  skills         InstructorSkill[]
+  availability   AvailabilitySlot[]
+  bookings       Booking[] @relation("InstructorBookings")
+  documents      InstructorDocument[]
+  reviews        Review[]
+}
+
+model InstructorDocument {
+  id           String             @id @default(cuid())
+  instructorId String
+  instructor   InstructorProfile  @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  documentType String
+  storageKey   String
+  uploadedAt   DateTime           @default(now())
+  reviewStatus VerificationStatus @default(PENDING_REVIEW)
+}
+
+model DrivingSkill {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleFa     String
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+
+  instructors InstructorSkill[]
+  bookings    Booking[]
+}
+
+model InstructorSkill {
+  instructorId String
+  skillId      String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  skill        DrivingSkill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([instructorId, skillId])
+}
+
+model ServiceArea {
+  id        String   @id @default(cuid())
+  city      String   @default("Tehran")
+  nameFa    String
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+
+  instructors InstructorServiceArea[]
+  customers   CustomerProfile[]
+}
+
+model InstructorServiceArea {
+  instructorId String
+  areaId       String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  area         ServiceArea       @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@id([instructorId, areaId])
+}
+
+model AvailabilitySlot {
+  id           String            @id @default(cuid())
+  instructorId String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  startsAt     DateTime
+  endsAt       DateTime
+  isBooked     Boolean           @default(false)
+
+  @@index([instructorId, startsAt])
+}
+
+model Booking {
+  id                   String        @id @default(cuid())
+  customerId           String
+  customer             User          @relation("CustomerBookings", fields: [customerId], references: [id])
+  instructorId         String
+  instructor           InstructorProfile @relation("InstructorBookings", fields: [instructorId], references: [id])
+  skillId              String
+  skill                DrivingSkill  @relation(fields: [skillId], references: [id])
+  pickupAddress        String
+  pickupLat            Float?
+  pickupLng            Float?
+  scheduledStart       DateTime
+  scheduledEnd         DateTime
+  durationMinutes      Int           @default(60)
+  sessionPriceRial     Int
+  commissionRateBps    Int
+  platformCommissionRial Int
+  instructorEarningsRial Int
+  status               BookingStatus @default(PENDING)
+  paymentStatus        PaymentStatus @default(NOT_REQUIRED)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  payment Payment?
+  review  Review?
+
+  @@index([instructorId, scheduledStart])
+  @@index([customerId])
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  bookingId       String        @unique
+  booking         Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amountRial      Int
+  gateway         String?
+  gatewayRef      String?
+  verifiedAt      DateTime?
+  status          PaymentStatus @default(PENDING)
+  rawCallback     Json?
+  createdAt       DateTime      @default(now())
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  bookingId    String   @unique
+  booking      Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customerId   String
+  customer     User     @relation(fields: [customerId], references: [id])
+  instructorId String
+  instructor   InstructorProfile @relation(fields: [instructorId], references: [id])
+  rating       Int
+  comment      String?
+  createdAt    DateTime @default(now())
+}
+
+model PlatformSetting {
+  id                   String @id @default("singleton")
+  commissionRateBps    Int    @default(1500)
+  defaultCity          String @default("Tehran")
+  sessionDurationMinutes Int  @default(60)
+  updatedAt            DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("ActorAuditLogs", fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+}

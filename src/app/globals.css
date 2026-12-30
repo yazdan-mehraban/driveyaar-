@@ -1,0 +1,192 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ——— DriveYaar semantic tokens (dark default) ——— */
+.dark {
+  --color-bg-main: #202a30;
+  --color-bg-secondary: #26333a;
+  --color-bg-elevated: #303d44;
+  --color-bg-hero-overlay: rgba(32, 42, 48, 0.72);
+  --color-text-primary: #f0f1ed;
+  --color-text-secondary: #aeb8ba;
+  --color-text-muted: #89979b;
+  --color-accent-primary: #cbd99b;
+  --color-accent-primary-hover: #b8c986;
+  --color-accent-secondary: #c4a77d;
+  --color-border-subtle: rgba(235, 240, 235, 0.12);
+  --color-border-strong: rgba(235, 240, 235, 0.22);
+  --color-shadow-soft: 0 24px 64px -28px rgba(0, 0, 0, 0.55);
+  --color-shadow-card: 0 16px 48px -24px rgba(0, 0, 0, 0.45);
+  --color-ring: rgba(203, 217, 155, 0.45);
+  --color-selection-bg: rgba(203, 217, 155, 0.35);
+  --color-selection-fg: #202a30;
+  --color-input-bg: rgba(48, 61, 68, 0.85);
+  --color-hero-scrim: linear-gradient(
+    105deg,
+    rgba(32, 42, 48, 0.92) 0%,
+    rgba(32, 42, 48, 0.55) 42%,
+    rgba(32, 42, 48, 0.15) 100%
+  );
+}
+
+.light {
+  --color-bg-main: #f3f1eb;
+  --color-bg-secondary: #eae7df;
+  --color-bg-elevated: #ffffff;
+  --color-bg-hero-overlay: rgba(243, 241, 235, 0.55);
+  --color-text-primary: #202a30;
+  --color-text-secondary: #59666a;
+  --color-text-muted: #818b8d;
+  --color-accent-primary: #687b48;
+  --color-accent-primary-hover: #5a6b3d;
+  --color-accent-secondary: #b08d62;
+  --color-border-subtle: rgba(32, 42, 48, 0.12);
+  --color-border-strong: rgba(32, 42, 48, 0.2);
+  --color-shadow-soft: 0 24px 64px -28px rgba(32, 42, 48, 0.18);
+  --color-shadow-card: 0 16px 48px -24px rgba(32, 42, 48, 0.12);
+  --color-ring: rgba(104, 123, 72, 0.4);
+  --color-selection-bg: rgba(104, 123, 72, 0.25);
+  --color-selection-fg: #202a30;
+  --color-input-bg: #ffffff;
+  --color-hero-scrim: linear-gradient(
+    105deg,
+    rgba(243, 241, 235, 0.94) 0%,
+    rgba(243, 241, 235, 0.65) 38%,
+    rgba(243, 241, 235, 0.08) 100%
+  );
+}
+
+:root {
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --transition-theme: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+html.dark,
+html.light {
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-main);
+  transition: var(--transition-theme);
+}
+
+::selection {
+  background: var(--color-selection-bg);
+  color: var(--color-selection-fg);
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-fade-up {
+    animation: fade-up 0.8s ease-out both;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 1s ease-out both;
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-xl border px-4 py-3 text-sm outline-none transition;
+    background-color: var(--color-input-bg);
+    border-color: var(--color-border-subtle);
+    color: var(--color-text-primary);
+  }
+
+  .field:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+  }
+
+  .field:focus-visible {
+    border-color: var(--color-border-strong);
+    box-shadow: 0 0 0 3px var(--color-ring);
+  }
+
+  .field:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .link-accent {
+    @apply font-medium text-accent underline-offset-4 transition hover:text-accentHover focus-visible:outline-none focus-visible:rounded-sm;
+  }
+
+  .link-accent:focus-visible {
+    box-shadow: 0 0 0 2px var(--color-ring);
+  }
+
+  .surface-card {
+    background-color: var(--color-bg-elevated);
+    border: 1px solid var(--color-border-subtle);
+    box-shadow: var(--color-shadow-card);
+    transition: var(--transition-theme);
+  }
+
+  .section-pad {
+    @apply py-16 sm:py-24;
+  }
+
+  .eyebrow {
+    @apply font-brand text-xs font-semibold uppercase tracking-[0.2em];
+    color: var(--color-accent-secondary);
+  }
+
+  .brand-lockup {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+}
